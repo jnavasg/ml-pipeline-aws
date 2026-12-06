@@ -1,0 +1,213 @@
+     A*-------------------------------------------------------------------
+     A* FBL110D - Consulta y liberacion de fondos bloqueados
+     A* Programa: FBL110 (SQLRPGLE)
+     A*-------------------------------------------------------------------
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      CA03(03 'Salir')
+     A                                      CF05(05 'Renovar')
+     A                                      CA12(12 'Cancelar')
+     A* Registro del subarchivo (2 lineas; F11 muestra la segunda)
+     A          R SFL01                     SFL
+     A  60                                  SFLNXTCHG
+     A            SFBLQID       15S 0H
+     A            SFOPC          1A  B  9  2
+     A  61                                  DSPATR(RI PC)
+     A            SFNROCTA      20A  O  9  7COLOR(GRN)
+     A            SFFECBLQ       8A  O  9 33COLOR(GRN)
+     A            SFDIAS         4Y 0O  9 45EDTCDE(Z)
+     A  40                                  COLOR(RED)
+     A  41                                  COLOR(YLW)
+     A N40N41                               COLOR(GRN)
+     A            SFMONTO       15Y 2O  9 53EDTWRD(' .   .   .   .  0,  ')
+     A                                      COLOR(GRN)
+     A            SFESTADO       7A  O  9 74COLOR(YLW)
+     A                                 10  7'Tipo:'
+     A                                      COLOR(TRQ)
+     A            SFTIPBLQ       3A  O 10 13
+     A            SFDESBLQ      20A  O 10 17
+     A                                 10 38'Oficio:'
+     A                                      COLOR(TRQ)
+     A            SFOFICIO      15A  O 10 46
+     A                                 10 62'Usr:'
+     A                                      COLOR(TRQ)
+     A            SFUSRBLQ      10A  O 10 67
+     A* Control del subarchivo: cabecera y filtros
+     A          R CTL01                     SFLCTL(SFL01)
+     A                                      SFLSIZ(9999)
+     A                                      SFLPAG(5)
+     A                                      SFLDROP(CF11)
+     A                                      OVERLAY
+     A  31                                  SFLDSP
+     A  32                                  SFLDSPCTL
+     A  33                                  SFLCLR
+     A  34                                  SFLEND(*MORE)
+     A            CRRN           4S 0H      SFLRCDNBR(CURSOR)
+     A                                  1  2'FBL110'
+     A                                      COLOR(BLU)
+     A                                  1 26'CONSULTA DE FONDOS BLOQUEADOS'
+     A                                      DSPATR(HI)
+     A                                  1 72DATE
+     A                                      EDTCDE(Y)
+     A                                      COLOR(BLU)
+     A                                  2  2SYSNAME
+     A                                      COLOR(BLU)
+     A                                  2 32'SISTEMA DE FONDOS'
+     A                                      COLOR(TRQ)
+     A                                  2 72TIME
+     A                                      COLOR(BLU)
+     A                                  4  2'Cédula/Nro. de cuenta:'
+     A                                      COLOR(GRN)
+     A            CFKEY         20A  B  4 25COLOR(WHT)
+     A                                  4 47'Desde:'
+     A                                      COLOR(GRN)
+     A            CDESDE         8A  B  4 54COLOR(WHT)
+     A  52                                  DSPATR(RI PC)
+     A                                  4 64'Hasta:'
+     A                                      COLOR(GRN)
+     A            CHASTA         8A  B  4 71COLOR(WHT)
+     A  53                                  DSPATR(RI PC)
+     A                                  5  2'5=Ver detalle   L=Liberar'
+     A                                      COLOR(BLU)
+     A                                  6  2'Tipo de bloqueo:'
+     A                                      COLOR(TRQ)
+     A            CTIPO          4A  B  6 19COLOR(WHT)
+     A  54                                  DSPATR(RI PC)
+     A                                  6 25'Días >='
+     A                                      COLOR(TRQ)
+     A            CDIAS          3Y 0B  6 33EDTCDE(X)
+     A                                      COLOR(WHT)
+     A                                  6 38'Ordenado por: Días'
+     A                                      COLOR(TRQ)
+     A                                  8  2'Opc'
+     A                                      DSPATR(HI)
+     A                                  8  7'Nro. de cuenta'
+     A                                      DSPATR(HI)
+     A                                  8 32'Fecha bloq.'
+     A                                      DSPATR(HI)
+     A                                  8 45'Días'
+     A                                      DSPATR(HI)
+     A                                  8 53'Monto bloqueado Bs.'
+     A                                      DSPATR(HI)
+     A                                  8 74'Estado'
+     A                                      DSPATR(HI)
+     A* Pie: totales, mensaje y teclas de funcion
+     A          R FOOTER
+     A                                 21  7'Total bloqueos:'
+     A                                      DSPATR(HI)
+     A            FTOTREG        5Y 0O 21 23EDTCDE(Z)
+     A                                      DSPATR(HI)
+     A                                 21 33'Total bloqueado Bs.'
+     A                                      DSPATR(HI)
+     A            FTOTMON       15Y 2O 21 53EDTWRD(' .   .   .   .  0,  ')
+     A                                      DSPATR(HI)
+     A            FMSG          78A  O 22  2COLOR(WHT)
+     A                                 23  2'F3=Salir   F5=Renovar'
+     A                                      COLOR(BLU)
+     A                                 23 27'F11=Más campos   F12=Cancelar'
+     A                                      COLOR(BLU)
+     A                                 24  2'Días en rojo: más de 180.'
+     A                                      COLOR(TRQ)
+     A                                 24 28'En amarillo: de 91 a 180.'
+     A                                      COLOR(TRQ)
+     A* Detalle de un bloqueo (opcion 5)
+     A          R DETALLE                   CF06(06 'Liberar')
+     A                                  1  2'FBL120'
+     A                                      COLOR(BLU)
+     A                                  1 26'DETALLE DE BLOQUEO DE FONDOS'
+     A                                      DSPATR(HI)
+     A                                  1 72DATE
+     A                                      EDTCDE(Y)
+     A                                      COLOR(BLU)
+     A                                  2  2SYSNAME
+     A                                      COLOR(BLU)
+     A                                  2 32'SISTEMA DE FONDOS'
+     A                                      COLOR(TRQ)
+     A                                  2 72TIME
+     A                                      COLOR(BLU)
+     A                                  4  3'Nro. de cuenta . . . . :'
+     A                                      COLOR(GRN)
+     A            DNROCTA       20A  O  4 29COLOR(WHT)
+     A                                  4 60'Bloqueo'
+     A                                      COLOR(TRQ)
+     A            DPOS           4Y 0O  4 68EDTCDE(Z)
+     A                                  4 73'de'
+     A                                      COLOR(TRQ)
+     A            DTOT           4Y 0O  4 76EDTCDE(Z)
+     A                                  5  3'Tipo de cuenta . . . . :'
+     A                                      COLOR(GRN)
+     A            DTIPCTA       15A  O  5 29COLOR(WHT)
+     A                                  6  3'Titular  . . . . . . . :'
+     A                                      COLOR(GRN)
+     A            DTITULAR      40A  O  6 29COLOR(WHT)
+     A                                  8  3'Fecha de bloqueo . . . :'
+     A                                      COLOR(GRN)
+     A            DFECBLQ       10A  O  8 29COLOR(WHT)
+     A                                  9  3'Días de bloqueo  . . . :'
+     A                                      COLOR(GRN)
+     A            DDIAS          5Y 0O  9 29EDTCDE(Z)
+     A  40                                  COLOR(RED)
+     A  41                                  COLOR(YLW)
+     A N40N41                               COLOR(WHT)
+     A                                 10  3'Monto bloqueado Bs. . :'
+     A                                      COLOR(GRN)
+     A            DMONTO        15Y 2O 10 29EDTWRD(' .   .   .   .  0,  ')
+     A                                      COLOR(WHT)
+     A                                 12  3'Tipo de bloqueo  . . . :'
+     A                                      COLOR(GRN)
+     A            DTIPBLQ        3A  O 12 29COLOR(WHT)
+     A                                 12 33'-'
+     A                                      COLOR(WHT)
+     A            DDESBLQ       30A  O 12 35COLOR(WHT)
+     A                                 13  3'Nro. de oficio . . . . :'
+     A                                      COLOR(GRN)
+     A            DOFICIO       20A  O 13 29COLOR(WHT)
+     A                                 15  3'Saldo contable Bs.  . :'
+     A                                      COLOR(GRN)
+     A            DSALCON       15Y 2O 15 29EDTWRD(' .   .   .   .  0,  -')
+     A                                      COLOR(WHT)
+     A                                 16  3'Total bloqueado Bs. . :'
+     A                                      COLOR(GRN)
+     A            DTOTBLQ       15Y 2O 16 29EDTWRD(' .   .   .   .  0,  ')
+     A                                      COLOR(WHT)
+     A                                 17  3'Saldo disponible Bs.  :'
+     A                                      COLOR(GRN)
+     A            DSALDIS       15Y 2O 17 29EDTWRD(' .   .   .   .  0,  -')
+     A                                      COLOR(WHT)
+     A                                 18  3'Usuario que bloqueó  . :'
+     A                                      COLOR(GRN)
+     A            DUSRBLQ       10A  O 18 29COLOR(WHT)
+     A                                 19  3'Estado . . . . . . . . :'
+     A                                      COLOR(GRN)
+     A            DESTADO       10A  O 19 29COLOR(YLW)
+     A            DMSG          78A  O 22  2COLOR(WHT)
+     A                                 23  2'F3=Salir   F6=Liberar'
+     A                                      COLOR(BLU)
+     A                                 23 26'F12=Cancelar'
+     A                                      COLOR(BLU)
+     A                                 24  2'Días calculados al'
+     A                                      COLOR(TRQ)
+     A            DFECHOY       10A  O 24 21COLOR(TRQ)
+     A* Ventana de confirmacion: Liberar (Si/No)
+     A          R WCONFIRM                  WINDOW(9 22 7 40)
+     A                                  1 11'Confirmar liberación'
+     A                                      DSPATR(HI)
+     A                                  3  2'Retenciones a liberar:'
+     A                                      COLOR(GRN)
+     A            WCANT          5Y 0O  3 25EDTCDE(Z)
+     A                                      COLOR(WHT)
+     A                                  5  2'Liberar:'
+     A                                      COLOR(GRN)
+     A            WRESP          2A  B  5 11CHECK(LC)
+     A                                      COLOR(WHT)
+     A  55                                  DSPATR(RI PC)
+     A                                  5 15'(Si/No)'
+     A                                      COLOR(TRQ)
+     A                                  7  2'Enter=Confirmar   F12=Cancelar'
+     A                                      COLOR(BLU)
+     A* Ventana de resultado: n retenciones liberadas
+     A          R WMENSAJE                  WINDOW(19 26 1 30)
+     A            WMSG          28A  O  1  2DSPATR(HI)
+     A* Registro ficticio: conserva la pantalla al abrir ventanas
+     A          R DUMMY                     ASSUME
+     A                                  1  3' '

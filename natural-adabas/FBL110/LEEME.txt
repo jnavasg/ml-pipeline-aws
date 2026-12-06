@@ -1,0 +1,75 @@
+FBL110 - Consulta y liberación de fondos bloqueados (retenciones)
+==================================================================
+
+Archivos
+--------
+  FONDOS.sql        Tablas CUENTAS, TIPOBLQ, FONBLQ y datos de ejemplo (biblioteca SISFON)
+  FBL110D.dspf      Pantalla (DDS): lista, detalle, ventana Liberar (Si/No) y ventana
+                    de resultado
+  FBL110.sqlrpgle   Programa en RPG totalmente libre (**FREE) con SQL incluido
+
+Requisitos
+----------
+  IBM i 7.3 o superior (Power10 con 7.4 o 7.5 es lo habitual).
+  No usa funciones nuevas (%UPPER, %MIN, FOR-EACH...), así que compila también en 7.3.
+  Compilador ILE RPG y SQL Development Kit (5770-ST1) para CRTSQLRPGI.
+
+Pasos (reemplace MILIB y USUARIO)
+---------------------------------
+1) Copie los 3 archivos al IFS, por ejemplo en /home/USUARIO/fbl110/
+   (con ACS o FTP en modo texto). Si se copiaron en binario, márquelos como UTF-8:
+
+     CHGATR OBJ('/home/USUARIO/fbl110/FONDOS.sql')      ATR(*CCSID) VALUE(1208)
+     CHGATR OBJ('/home/USUARIO/fbl110/FBL110D.dspf')    ATR(*CCSID) VALUE(1208)
+     CHGATR OBJ('/home/USUARIO/fbl110/FBL110.sqlrpgle') ATR(*CCSID) VALUE(1208)
+
+2) Tablas (crea la biblioteca SISFON con su diario, necesario para COMMIT(*CHG)):
+
+     RUNSQLSTM SRCSTMF('/home/USUARIO/fbl110/FONDOS.sql') COMMIT(*NONE) NAMING(*SQL)
+
+3) Pantalla (CRTDSPF compila desde un miembro fuente):
+
+     CRTSRCPF FILE(MILIB/QDDSSRC) RCDLEN(112) CCSID(284)
+     CPYFRMSTMF FROMSTMF('/home/USUARIO/fbl110/FBL110D.dspf')
+                TOMBR('/QSYS.LIB/MILIB.LIB/QDDSSRC.FILE/FBL110D.MBR')
+                MBROPT(*REPLACE) STMFCCSID(*STMF) DBFCCSID(*FILE)
+     CHGPFM FILE(MILIB/QDDSSRC) MBR(FBL110D) SRCTYPE(DSPF)
+     CRTDSPF FILE(MILIB/FBL110D) SRCFILE(MILIB/QDDSSRC) SRCMBR(FBL110D)
+
+4) Programa:
+
+     ADDLIBLE LIB(SISFON)
+     ADDLIBLE LIB(MILIB)
+     CRTSQLRPGI OBJ(MILIB/FBL110)
+                SRCSTMF('/home/USUARIO/fbl110/FBL110.sqlrpgle')
+                OBJTYPE(*PGM) COMMIT(*CHG) DBGVIEW(*SOURCE) TGTRLS(*CURRENT)
+
+5) Ejecutar (con SISFON y MILIB en la lista de bibliotecas):
+
+     CALL MILIB/FBL110
+
+Uso
+---
+  Cabecera   Cédula o nro. de cuenta (en blanco = todas), Desde/Hasta (dd/mm/aa),
+             Tipo de bloqueo (*ALL o código) y Días >= (por defecto 030).
+             Al cambiar un filtro y pulsar Enter se vuelve a consultar.
+  Opción L   Marque una o varias filas y pulse Enter: aparece la ventana
+             "Liberar: __ (Si/No)". Con Si se liberan todas en una sola
+             transacción y aparece "n retenciones liberadas"; luego la lista
+             se vuelve a cargar con el nuevo resultado.
+  Opción 5   Muestra el detalle del bloqueo. F6=Liberar libera ese bloqueo con
+             la misma confirmación.
+  F5         Renovar.   F11  Más campos (tipo, oficio y usuario).   F3/F12 Salir.
+  Colores    Días en rojo: más de 180; en amarillo: de 91 a 180.
+
+Notas
+-----
+  - Liberar no borra nada: cambia ESTADO a 'LIBERADO' y guarda FECLIB (fecha y hora)
+    y USRLIB (usuario). Si otro usuario liberó una retención un momento antes, no
+    se cuenta dos veces y el programa lo avisa.
+  - Si ocurre un error SQL durante la liberación se hace ROLLBACK: no se libera
+    ninguna de las retenciones marcadas.
+  - Los montos se muestran como 1.250.000,00 sin importar el formato decimal del
+    trabajo. La fecha de la cabecera usa el formato de fecha del trabajo (DMY).
+  - Para mostrar solo "L=Liberar" en la línea de opciones, como en la lámina 1,
+    cambie esa constante en FBL110D.dspf (registro CTL01, línea 5).
